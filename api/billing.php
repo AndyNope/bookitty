@@ -202,6 +202,16 @@ curl_setopt_array($ch, [
 $raw = curl_exec($ch);
 $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
 $curlError = curl_error($ch);
+if ($raw !== false && $currentAccount && $purchaseType === 'subscription') {
+    $replacementForm = stripe_replacement_checkout_form($form, $currentAccount, $purchaseType, $email, $raw, $httpCode);
+    if ($replacementForm !== null) {
+        error_log('Stripe customer missing for inactive subscription; retrying checkout without customer.');
+        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($replacementForm));
+        $raw = curl_exec($ch);
+        $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlError = curl_error($ch);
+    }
+}
 curl_close($ch);
 
 if ($raw === false || $httpCode < 200 || $httpCode >= 300) {
