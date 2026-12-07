@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   api, type ApiKey, type ApiKeySettings, type IntegrationScope, type WebhookEndpoint, type WebhookEvent,
 } from '../services/api';
+import integrationDocumentation from '../../docs/integration-api.md?raw';
 import { LoadingIndicator } from './LogoLoader';
 
 const SCOPES: { id: IntegrationScope; label: string }[] = [
@@ -111,7 +112,7 @@ function ApiKeys() {
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="text-sm text-slate-600">Bezeichnung
-          <input value={name} maxLength={80} onChange={(event) => setName(event.target.value)} placeholder="z. B. endlich-rauchfrei.ch" className={inputClass} />
+          <input value={name} maxLength={80} onChange={(event) => setName(event.target.value)} placeholder="z. B. Onlineshop" className={inputClass} />
         </label>
         <label className="text-sm text-slate-600">Buchungen erst ab (optional)
           <input type="date" value={settings.bookingStartDate ?? ''} onChange={(event) => setSettings((current) => ({ ...current, bookingStartDate: event.target.value || null }))} className={inputClass} />
@@ -244,11 +245,74 @@ function Webhooks() {
   );
 }
 
+function IntegrationGuide() {
+  const base = apiBase();
+  const keyTest = `printf 'API-Schlüssel: '; read -rs BOOKITTY_KEY; echo
+curl -i "${base}/ping" -H "Authorization: Bearer $BOOKITTY_KEY"`;
+  const invoiceTest = `curl -i -X POST "${base}/invoices" \\
+  -H "Authorization: Bearer $BOOKITTY_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "externalId": "test-2027-001",
+    "number": "TEST-2027-001",
+    "date": "2027-01-15",
+    "status": "Entwurf",
+    "book": false,
+    "customer": { "name": "Testkunde" },
+    "items": [{ "description": "Testleistung", "unitPrice": 100, "vatRate": 8.1 }]
+  }'`;
+
+  return (
+    <details className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+      <summary className="cursor-pointer font-semibold text-slate-900">Anleitung: API und Webhooks verbinden</summary>
+      <div className="mt-3 space-y-4">
+        <p><strong>Der Unterschied:</strong> Über die API sendet dein anderes System Rechnungen oder Buchungen an Bookitty.
+          Ein Webhook meldet umgekehrt ein Ereignis aus Bookitty an dein anderes System. Für den Rechnungsimport allein brauchst du keinen Webhook.</p>
+        <p>Die Verbindung entsteht nicht automatisch: Das andere System muss API-Anfragen senden bzw. Webhooks empfangen können.
+          Falls es keine passende Einstellung bietet, braucht es eine individuelle Anbindung durch dessen Entwickler oder einen geeigneten Automatisierungsdienst.</p>
+        <div>
+          <h5 className="font-semibold text-slate-900">1. Rechnungen per API übernehmen</h5>
+          <ol className="mt-2 list-decimal space-y-1 pl-5">
+            <li>Unten einen API-Schlüssel erstellen. Für Rechnungen «Rechnungen erstellen» und bei Bedarf «Rechnungen lesen» auswählen.</li>
+            <li>Konten, automatische Verbuchung und optional den Buchungsstart festlegen. Der Start verhindert frühere automatische Buchungen, nicht aber das Speichern von Entwürfen oder Rechnungen ohne Buchung.</li>
+            <li>Den einmal angezeigten Schlüssel sicher in der <strong>Serverkonfiguration</strong> des Fremdsystems hinterlegen, nie im Browser oder öffentlich teilen.</li>
+            <li>Das Fremdsystem muss bei jeder neuen Rechnung einen POST an <code>{base}/invoices</code> senden. Es übermittelt dabei den Schlüssel als Bearer-Token und die Rechnungsdaten als JSON.</li>
+            <li>Für jede Rechnung eine feste, eindeutige <code>externalId</code> verwenden. Bei Wiederholungen dieselben Daten senden: So werden Doppelbuchungen vermieden. Fehlerantworten protokollieren und bearbeiten.</li>
+          </ol>
+          <p className="mt-2">Verbindung im Terminal testen (Schlüssel wird bei der Eingabe nicht angezeigt; kein Buchungseintrag wird erstellt):</p>
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900 p-3 text-xs text-white"><code>{keyTest}</code></pre>
+          <p className="mt-2">HTTP 200 bedeutet, dass der Schlüssel funktioniert. Mit diesem Beispiel eine Rechnung ohne Buchung testen:</p>
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900 p-3 text-xs text-white"><code>{invoiceTest}</code></pre>
+          <p className="mt-2">Achtung: Auch dieser Test legt einen <strong>echten Rechnungsentwurf</strong> in der gewählten Firma an. Nur in einer Testfirma ausführen und eindeutige Testnummern verwenden.
+            HTTP 201 bedeutet erstellt; HTTP 200 mit <code>duplicate: true</code> bedeutet bereits vorhanden. Für echte Rechnungen muss das Fremdsystem die Beispieldaten ersetzen.
+            Eine Zahlung wird separat über <code>POST /invoices/&#123;externalId&#125;/payment</code> gemeldet.</p>
+          <p className="mt-2">Direkte Buchungen sind über <code>POST /bookings</code> mit entsprechender Berechtigung möglich. Nicht zusätzlich dieselbe Rechnung als Buchung senden, wenn sie bereits automatisch verbucht wurde.</p>
+        </div>
+        <div>
+          <h5 className="font-semibold text-slate-900">2. Ereignisse mit Webhooks empfangen (optional)</h5>
+          <ol className="mt-2 list-decimal space-y-1 pl-5">
+            <li>Im Fremdsystem eine öffentlich erreichbare HTTPS-Empfangsadresse einrichten lassen, die POST-Anfragen mit JSON annimmt.</li>
+            <li>Diese Ziel-URL unten eintragen, gewünschte Ereignisse auswählen und den Webhook hinzufügen. Den einmal angezeigten Signaturschlüssel sicher auf dem empfangenden Server hinterlegen.</li>
+            <li>Der Empfänger muss Zeitstempel und HMAC-Signatur anhand des unveränderten Anfrageinhalts prüfen, Ereignis-IDs gegen doppelte Verarbeitung speichern und innerhalb von 5 Sekunden mit HTTP 2xx antworten.</li>
+            <li>«Test senden» wählen und das Ergebnis beim Webhook prüfen. Fehlgeschlagene Zustellungen müssen nach Behebung manuell erneut gesendet werden; es gibt keine automatische Wiederholung.</li>
+          </ol>
+          <p className="mt-2">Der Webhook-Signaturschlüssel ist nicht der API-Schlüssel. Ein Webhook allein importiert keine Rechnungen in Bookitty.</p>
+        </div>
+        <p>Vor dem Produktivbetrieb Kontierung und MWST mit der Treuhandstelle prüfen. Die MWST-Auswertung ist ein Arbeitsentwurf, keine fertige ESTV-Abrechnung.</p>
+        <p><a className="font-medium text-slate-900 underline" href={`data:text/markdown;charset=utf-8,${encodeURIComponent(integrationDocumentation)}`} download="bookitty-integrations-api.md">
+          Technische Anleitung herunterladen
+        </a> und an die für das Fremdsystem verantwortliche Person weitergeben. Sie enthält alle Felder, Ereignisse und Hinweise zur Signaturprüfung.</p>
+      </div>
+    </details>
+  );
+}
+
 export default function IntegrationSettings() {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
       <h3 className="text-base font-semibold text-slate-900">Integrationen</h3>
-      <p className="mt-1 text-xs text-slate-500">Rechnungen und Buchungen aus anderen Systemen automatisch übernehmen und Ereignisse an andere Systeme melden. Dokumentation: docs/integration-api.md</p>
+      <p className="mt-1 text-xs text-slate-500">Rechnungen und Buchungen aus anderen Systemen automatisch übernehmen und Ereignisse an andere Systeme melden.</p>
+      <IntegrationGuide />
       <div className="mt-5"><ApiKeys /></div>
       <Webhooks />
     </section>
