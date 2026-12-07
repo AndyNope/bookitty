@@ -4,6 +4,7 @@ require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/activity_lib.php';
+require_once __DIR__ . '/webhook_lib.php';
 
 set_cors_headers();
 
@@ -36,6 +37,13 @@ function row_to_invoice(array $row): array {
         'templateId'     => $row['template_id'] ?? null,
         'notes'          => $row['notes']            ?? null,
     ];
+}
+
+function webhook_invoice_data(PDO $pdo, int $companyId, string $id): array {
+    $stmt = $pdo->prepare('SELECT * FROM invoices WHERE id = ? AND user_id = ?');
+    $stmt->execute([$id, $companyId]);
+    $row = $stmt->fetch();
+    return $row ? integration_invoice_shape($row) : ['id' => $id];
 }
 
 // ─── GET – list invoices ──────────────────────────────────────────────────────
@@ -86,6 +94,7 @@ if ($method === 'GET') {
     ]);
     log_company_activity($pdo, $userId, $actorId, 'invoice_created', 'invoice', (string) $id);
     $pdo->commit();
+    webhook_queue($pdo, $userId, 'invoice.created', webhook_invoice_data($pdo, $userId, (string) $id));
     echo json_encode(['ok' => true, 'id' => $id]);
 
 // ─── PUT – update invoice ─────────────────────────────────────────────────────
@@ -100,9 +109,10 @@ if ($method === 'GET') {
     }
 
     $pdo->beginTransaction();
-    $check = $pdo->prepare('SELECT id FROM invoices WHERE id = ? AND user_id = ? FOR UPDATE');
+    $check = $pdo->prepare('SELECT status FROM invoices WHERE id = ? AND user_id = ? FOR UPDATE');
     $check->execute([$id, $userId]);
-    if (!$check->fetchColumn()) { $pdo->rollBack(); http_response_code(404); echo json_encode(['error' => 'Rechnung nicht gefunden']); exit; }
+    $previousStatus = $check->fetchColumn();
+    if ($previousStatus === false) { $pdo->rollBack(); http_response_code(404); echo json_encode(['error' => 'Rechnung nicht gefunden']); exit; }
     $pdo->prepare(
         'UPDATE invoices
             SET number=?, date=?, due_date=?, status=?, contact_id=?, contact_name=?,
@@ -134,6 +144,9 @@ if ($method === 'GET') {
     ]);
     log_company_activity($pdo, $userId, $actorId, 'invoice_changed', 'invoice', (string) $id);
     $pdo->commit();
+    if ($previousStatus !== 'Bezahlt' && ($d['status'] ?? '') === 'Bezahlt') {
+        webhook_queue($pdo, $userId, 'invoice.paid', webhook_invoice_data($pdo, $userId, (string) $id));
+    }
     echo json_encode(['ok' => true]);
 
 // ─── DELETE – remove invoice ──────────────────────────────────────────────────

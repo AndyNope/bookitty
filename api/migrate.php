@@ -447,6 +447,87 @@ run($pdo, "
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 ", 'startup_night_marketing_consents table ready', $done, $skipped);
 
+// ── 9. Integrations: API keys, idempotency, rate limiting, outgoing webhooks ──
+run($pdo, "
+    CREATE TABLE IF NOT EXISTS api_keys (
+    id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    company_id    INT             NOT NULL,
+    name          VARCHAR(80)     NOT NULL,
+    key_prefix    VARCHAR(16)     NOT NULL,
+    key_hash      CHAR(64)        NOT NULL,
+    scopes_json   VARCHAR(255)    NOT NULL,
+    settings_json VARCHAR(1000)   NOT NULL,
+    created_by    INT             DEFAULT NULL,
+    last_used_at  DATETIME        DEFAULT NULL,
+    revoked_at    DATETIME        DEFAULT NULL,
+    created_at    TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_api_keys_hash (key_hash),
+    KEY idx_api_keys_company (company_id),
+    CONSTRAINT fk_api_keys_company FOREIGN KEY (company_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+", 'api_keys table ready', $done, $skipped);
+
+run($pdo, "
+    CREATE TABLE IF NOT EXISTS api_request_counters (
+    api_key_id    BIGINT UNSIGNED NOT NULL,
+    window_minute INT UNSIGNED    NOT NULL,
+    requests      INT UNSIGNED    NOT NULL DEFAULT 0,
+    PRIMARY KEY (api_key_id, window_minute),
+    CONSTRAINT fk_api_counters_key FOREIGN KEY (api_key_id) REFERENCES api_keys (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+", 'api_request_counters table ready', $done, $skipped);
+
+run($pdo, "
+    CREATE TABLE IF NOT EXISTS integration_records (
+    id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    company_id   INT             NOT NULL,
+    api_key_id   BIGINT UNSIGNED DEFAULT NULL,
+    resource     VARCHAR(20)     NOT NULL,
+    external_id  VARCHAR(100)    NOT NULL,
+    internal_id  VARCHAR(36)     DEFAULT NULL,
+    payload_hash CHAR(64)        NOT NULL,
+    response_json TEXT           DEFAULT NULL,
+    created_at   TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_integration_external (company_id, resource, external_id),
+    CONSTRAINT fk_integration_company FOREIGN KEY (company_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+", 'integration_records table ready', $done, $skipped);
+
+run($pdo, "
+    CREATE TABLE IF NOT EXISTS webhook_endpoints (
+    id               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    company_id       INT             NOT NULL,
+    url              VARCHAR(500)    NOT NULL,
+    secret_enc       VARCHAR(255)    NOT NULL,
+    events_json      VARCHAR(500)    NOT NULL,
+    active           TINYINT(1)      NOT NULL DEFAULT 1,
+    failure_count    INT UNSIGNED    NOT NULL DEFAULT 0,
+    created_at       TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_webhook_endpoints_company (company_id, active),
+    CONSTRAINT fk_webhook_endpoints_company FOREIGN KEY (company_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+", 'webhook_endpoints table ready', $done, $skipped);
+
+run($pdo, "
+    CREATE TABLE IF NOT EXISTS webhook_deliveries (
+    id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    endpoint_id  BIGINT UNSIGNED NOT NULL,
+    event_id     CHAR(36)        NOT NULL,
+    event_type   VARCHAR(40)     NOT NULL,
+    payload_json MEDIUMTEXT      NOT NULL,
+    success      TINYINT(1)      NOT NULL DEFAULT 0,
+    http_status  SMALLINT        DEFAULT NULL,
+    error        VARCHAR(255)    DEFAULT NULL,
+    created_at   TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_webhook_deliveries_endpoint (endpoint_id, id),
+    CONSTRAINT fk_webhook_deliveries_endpoint FOREIGN KEY (endpoint_id) REFERENCES webhook_endpoints (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+", 'webhook_deliveries table ready', $done, $skipped);
+
 // ── Result ────────────────────────────────────────────────────────────────────
 echo json_encode([
     'status'  => $errors ? 'partial' : 'done',

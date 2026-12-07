@@ -18,5 +18,5 @@ $stmt = get_db()->prepare('SELECT a.id, a.action, a.target_type, a.target_id, a.
 $stmt->execute([$companyId]);
 echo json_encode(array_map(fn($row) => [
     'id' => (int) $row['id'], 'action' => $row['action'], 'targetType' => $row['target_type'],
-    'targetId' => $row['target_id'], 'createdAt' => $row['created_at'], 'actorName' => $row['actor_name'] ?? 'Entferntes Konto',
+    'targetId' => $row['target_id'], 'createdAt' => $row['created_at'], 'actorName' => $row['actor_name'] ?? (str_starts_with($row['action'], 'api_') ? 'API-Schlüssel' : 'Entferntes Konto'),
 ], $stmt->fetchAll()));

@@ -4,6 +4,7 @@ require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/activity_lib.php';
+require_once __DIR__ . '/webhook_lib.php';
 
 set_cors_headers();
 
@@ -81,6 +82,7 @@ if ($method === 'GET') {
         $ids[] = $id;
     }
     $pdo->commit();
+    webhook_queue_bookings($pdo, $userId, $ids);
     echo json_encode($isBatch ? ['ok' => true, 'ids' => $ids] : ['ok' => true, 'id' => $ids[0]]);
 
 // ─── PUT – update booking ─────────────────────────────────────────────────────
@@ -117,6 +119,9 @@ if ($method === 'GET') {
     ]);
     log_company_activity($pdo, $userId, $actorId, 'booking_changed', 'booking', (string) $id);
     $pdo->commit();
+    $changed = $pdo->prepare('SELECT * FROM bookings WHERE id = ? AND user_id = ?');
+    $changed->execute([$id, $userId]);
+    if ($changedRow = $changed->fetch()) webhook_queue($pdo, $userId, 'booking.updated', integration_booking_shape($changedRow));
     echo json_encode(['ok' => true]);
 
 // ─── DELETE – remove booking ──────────────────────────────────────────────────
@@ -131,6 +136,7 @@ if ($method === 'GET') {
     if (!$delete->rowCount()) { $pdo->rollBack(); http_response_code(404); echo json_encode(['error' => 'Buchung nicht gefunden']); exit; }
     log_company_activity($pdo, $userId, $actorId, 'booking_deleted', 'booking', (string) $id);
     $pdo->commit();
+    webhook_queue($pdo, $userId, 'booking.deleted', ['id' => $id]);
     echo json_encode(['ok' => true]);
 
 } else {

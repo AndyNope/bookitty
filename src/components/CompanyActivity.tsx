@@ -21,6 +21,13 @@ const labels: Record<string, string> = {
   invoice_sent: 'Rechnung versendet',
   invoice_reminder: 'Mahnung versendet',
   invoice_status_unlocked: 'Rechnungsstatus entsperrt',
+  api_invoice_created: 'Rechnung per API erstellt',
+  api_invoice_paid: 'Rechnung per API bezahlt',
+  api_booking_created: 'Buchung per API erstellt',
+  api_key_created: 'API-Schlüssel erstellt',
+  api_key_revoked: 'API-Schlüssel widerrufen',
+  webhook_created: 'Webhook erstellt',
+  webhook_deleted: 'Webhook gelöscht',
   two_factor_enabled: '2FA aktiviert',
   two_factor_disabled: '2FA deaktiviert',
 };

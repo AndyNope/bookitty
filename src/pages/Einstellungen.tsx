@@ -13,6 +13,7 @@ import { LoadingIndicator, LoadingLogo } from '../components/LogoLoader';
 import TwoFactorSettings from '../components/TwoFactorSettings';
 import CompanyRoles from '../components/CompanyRoles';
 import CompanyActivity from '../components/CompanyActivity';
+import IntegrationSettings from '../components/IntegrationSettings';
 import type { TeamMember, UserRole } from '../types';
 import {
   getNavProfile, saveNavProfile, getHiddenPages, saveHiddenPages,
@@ -714,6 +715,7 @@ const Einstellungen = () => {
       </div>
 
       {isAdmin && <CompanyRoles roles={companyRoles} onChange={setCompanyRoles} />}
+      {isAdmin && <IntegrationSettings />}
       {isAdmin && <CompanyActivity />}
 
       {/* ── Team-Verwaltung (nur Admin, kein Demo) ─────────────────── */}

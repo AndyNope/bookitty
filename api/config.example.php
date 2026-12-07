@@ -32,6 +32,9 @@ define('TOTP_ENCRYPTION_KEY', getenv('BOOKITTY_2FA_KEY') ?: '');
 define('IMAP_ENCRYPTION_KEY', getenv('BOOKITTY_IMAP_KEY') ?: '');
 define('IMAP_ALLOWED_SERVERS', array_filter(explode(',', getenv('BOOKITTY_IMAP_ALLOWED_SERVERS') ?: '')));
 
+// Outgoing webhooks only accept public HTTPS targets. For local development only:
+// define('WEBHOOK_ALLOW_PRIVATE_TARGETS', true);
+
 // ─── One-time migration endpoint ─────────────────────────────────────────────
 define('MIGRATE_SECRET', '<<LONG_RANDOM_MIGRATION_SECRET_HIER>>');
 

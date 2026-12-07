@@ -16,6 +16,7 @@ function authorize_company_permissions(?array $permissions): void {
         'templates.php' => 'belege', 'imap.php' => 'belege', 'document-learning.php' => 'belege',
         'expenses.php' => 'personal', 'chat.php' => 'kitty',
         'company.php' => 'einstellungen', 'currency-settings.php' => 'einstellungen', 'billing.php' => 'einstellungen', 'team.php' => 'einstellungen', 'roles.php' => 'einstellungen', 'activity.php' => 'einstellungen',
+        'api_keys.php' => 'einstellungen', 'webhooks.php' => 'einstellungen',
     ];
     $group = $groups[$script] ?? null;
     if ($script === 'company.php' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' &&

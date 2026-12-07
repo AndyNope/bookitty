@@ -2,6 +2,7 @@
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/activity_lib.php';
+require_once __DIR__ . '/webhook_lib.php';
 
 set_cors_headers();
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -41,4 +42,5 @@ $pdo->prepare('UPDATE documents SET status = ?, draft_json = ? WHERE id = ? AND 
 log_company_activity($pdo, $companyId, $actorId, 'booking_created', 'booking', $bookingId);
 log_company_activity($pdo, $companyId, $actorId, 'document_booked', 'document', $documentId);
 $pdo->commit();
+webhook_queue_bookings($pdo, $companyId, [$bookingId]);
 echo json_encode(['ok' => true]);

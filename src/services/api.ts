@@ -74,6 +74,13 @@ export type AuthUser = { id: number; email: string; name: string; role: import('
 export type CompanyMembership = { id: number; name: string; role: UserRole };
 export type CompanyRole = { id: number; name: string; baseRole: 'buchhalter' | 'readonly'; permissions: CompanyPermission[] };
 export type CompanyActivity = { id: number; action: string; targetType: string; targetId: string | null; createdAt: string; actorName: string };
+export type IntegrationScope = 'invoices:write' | 'invoices:read' | 'bookings:write' | 'bookings:read';
+export type ApiKeySettings = { autoBook: boolean; bookingStartDate: string | null; receivableAccount: string; bankAccount: string; revenueAccount: string };
+export type ApiKey = { id: number; name: string; prefix: string; scopes: IntegrationScope[]; settings: ApiKeySettings; lastUsedAt: string | null; createdAt: string };
+export type WebhookEvent = 'invoice.created' | 'invoice.paid' | 'booking.created' | 'booking.updated' | 'booking.deleted' | 'booking.batch_created';
+export type WebhookDelivery = { id: number; eventId: string; eventType: string; success: boolean; httpStatus: number | null; error: string | null; createdAt: string };
+export type WebhookEndpoint = { id: number; url: string; events: WebhookEvent[]; active: boolean; failureCount: number; createdAt: string; deliveries: WebhookDelivery[] };
+export type DeliveryResult = { ok: boolean; success: boolean; status: number | null; error: string | null };
 export type BillingSummary = {
   plan: string;
   status: string;
@@ -164,6 +171,24 @@ export const api = {
     save: (role: Omit<CompanyRole, 'id'> & { id?: number }) =>
       apiFetch<{ ok: boolean; id: number }>('/roles.php', { method: role.id ? 'PUT' : 'POST', body: JSON.stringify(role) }),
     remove: (id: number) => apiFetch<{ ok: boolean }>('/roles.php', { method: 'DELETE', body: JSON.stringify({ id }) }),
+  },
+
+  apiKeys: {
+    list:   () => apiFetch<ApiKey[]>('/api_keys.php'),
+    create: (data: { name: string; scopes: IntegrationScope[]; settings: ApiKeySettings }) =>
+      apiFetch<{ ok: boolean; id: number; key: string }>('/api_keys.php', { method: 'POST', body: JSON.stringify(data) }),
+    revoke: (id: number) => apiFetch<{ ok: boolean }>('/api_keys.php', { method: 'DELETE', body: JSON.stringify({ id }) }),
+  },
+
+  webhooks: {
+    list:   () => apiFetch<WebhookEndpoint[]>('/webhooks.php'),
+    create: (url: string, events: WebhookEvent[]) =>
+      apiFetch<{ ok: boolean; id: number; secret: string }>('/webhooks.php', { method: 'POST', body: JSON.stringify({ url, events }) }),
+    update: (id: number, data: { active?: boolean; events?: WebhookEvent[] }) =>
+      apiFetch<{ ok: boolean }>('/webhooks.php', { method: 'PUT', body: JSON.stringify({ id, ...data }) }),
+    test:   (id: number) => apiFetch<DeliveryResult>('/webhooks.php', { method: 'PUT', body: JSON.stringify({ id, action: 'test' }) }),
+    redeliver: (deliveryId: number) => apiFetch<DeliveryResult>('/webhooks.php', { method: 'PUT', body: JSON.stringify({ action: 'redeliver', deliveryId }) }),
+    remove: (id: number) => apiFetch<{ ok: boolean }>('/webhooks.php', { method: 'DELETE', body: JSON.stringify({ id }) }),
   },
 
   activity: {

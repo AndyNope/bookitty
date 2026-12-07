@@ -9,7 +9,7 @@ Options -Indexes
 </IfModule>
 
 # Block direct access to PHP helper files (not entry points)
-<FilesMatch "^(config|db|jwt|auth|cors|mailer|two_factor_lib|auth_rate_limit|imap_security|permissions|activity_lib|invoice_math)\.php$">
+<FilesMatch "^(config|db|jwt|auth|cors|mailer|two_factor_lib|auth_rate_limit|imap_security|permissions|activity_lib|invoice_math|integration_core|integration_lib|webhook_lib)\.php$">
     Order allow,deny
     Deny from all
 </FilesMatch>

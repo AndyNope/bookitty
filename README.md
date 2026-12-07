@@ -21,6 +21,11 @@ Moderne Finanzbuchhaltungs-WebApp für Schweizer KMU — mit KI-Chatbot, automat
 - **Gespeicherte Chats** – mehrere Unterhaltungen im Browser anlegen, wechseln und fortsetzen. Im angemeldeten Bereich werden Verläufe lokal je Firma getrennt gespeichert; sie werden nicht zwischen Geräten synchronisiert.
 - **OpenRouter-Fallback** – 9-Modell-Kette (kostenlose Modelle) für Fragen ausserhalb der Knowledge Base
 
+### Integrationen
+- **Integrations-API** – externe Systeme übermitteln Rechnungen (inkl. MWST-Verbuchung) und Buchungen mit API-Schlüssel, idempotent über `externalId`
+- **Webhooks** – signierte Ereignisse (Rechnung/Buchung erstellt, bezahlt, …) an andere Systeme
+- Einrichtung unter Einstellungen → Integrationen; Details in [docs/integration-api.md](docs/integration-api.md)
+
 ### Authentifizierung
 - Registrierung / Login mit JWT
 - Optionale Zwei-Faktor-Authentifizierung mit Authenticator-App und einmaligen Wiederherstellungscodes
@@ -120,6 +125,10 @@ Lohn, Anlagen, Lager und Zeiterfassung werden weiterhin nur im Browser gespeiche
 Das Zugriffsprotokoll zeigt die letzten 100 erfassten Ereignisse zu Einladungen, Firmenwechseln, Rollen, Zugängen, 2FA, Buchungen und Kundenrechnungen. Es umfasst nicht alle Module, enthält keine vollständigen Änderungswerte und ist kein manipulationssicheres oder zertifiziertes Revisionsarchiv. E-Mail-Versand und Datenbanktransaktion können nicht gemeinsam zurückgerollt werden.
 
 Direkte Zugriffe auf `api/uploads/` müssen auf dem Webserver vollständig gesperrt sein. Die mitgelieferte `.htaccess` gilt nur bei aktivierter Apache-Override-Konfiguration; bei Nginx oder anderen Setups ist eine entsprechende Serverregel erforderlich. Vor der Freigabe mit einer bestehenden Beleg-URL prüfen, dass ein direkter Aufruf abgewiesen wird und der authentifizierte Belegzugriff funktioniert.
+
+### Integrations-API und Webhooks
+
+Vor der Bereitstellung die Tabellen `api_keys`, `api_request_counters`, `integration_records`, `webhook_endpoints` und `webhook_deliveries` über `api/migrate.php` anlegen. API-Schlüssel werden nur als SHA-256-Hash gespeichert; Webhook-Signaturschlüssel werden mit einem aus `JWT_SECRET` abgeleiteten Schlüssel verschlüsselt (ein Wechsel von `JWT_SECRET` macht sie unbrauchbar, die Webhooks müssen dann neu angelegt werden). `api/v1.php` muss ohne CORS und nur über HTTPS erreichbar sein; der `Authorization`-Header muss vom Webserver an PHP weitergereicht werden (siehe `api/.htaccess`). Webhooks senden nur an öffentliche HTTPS-Ziele; die Zustellung läuft nach der Antwort und wird nicht automatisch wiederholt. Das Verbuchen von Rechnungen über die API ist vor dem Produktivbetrieb mit einer Treuhandstelle zu prüfen.
 
 ### Abos und Stripe
 
