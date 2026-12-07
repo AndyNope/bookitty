@@ -3,6 +3,7 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/stripe_error.php';
 
 set_cors_headers();
 header('Content-Type: application/json; charset=utf-8');
@@ -205,6 +206,11 @@ curl_close($ch);
 
 if ($raw === false || $httpCode < 200 || $httpCode >= 300) {
     error_log('Stripe Checkout session creation failed; HTTP ' . $httpCode . ($curlError ? ': transport error' : ''));
+    if ($raw !== false && !empty($currentAccount['stripe_customer_id']) && stripe_missing_customer_error($raw, $httpCode)) {
+        http_response_code(409);
+        echo json_encode(['error' => 'Das verknüpfte Stripe-Kundenkonto wurde nicht gefunden. Bitte kontaktiere den Support, damit die Zuordnung geprüft wird.', 'code' => 'stripe_customer_missing']);
+        exit;
+    }
     http_response_code(502);
     echo json_encode(['error' => 'Der Bezahlvorgang konnte nicht gestartet werden.']);
     exit;
