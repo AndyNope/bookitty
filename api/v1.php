@@ -2,14 +2,14 @@
 /**
  * Bookitty Integration API v1 (server-to-server, authenticated with an API key).
  *
- *   GET  /api/v1.php/ping
- *   POST /api/v1.php/invoices                       – create invoice (+ bookings), idempotent by externalId
- *   GET  /api/v1.php/invoices/{externalId}
- *   POST /api/v1.php/invoices/{externalId}/payment  – mark invoice as paid
- *   POST /api/v1.php/bookings                       – create booking, idempotent by externalId
- *   GET  /api/v1.php/bookings/{externalId}
+ *   GET  /api/v1/ping
+ *   POST /api/v1/invoices                       – create invoice (+ bookings), idempotent by externalId
+ *   GET  /api/v1/invoices/{externalId}
+ *   POST /api/v1/invoices/{externalId}/payment  – mark invoice as paid
+ *   POST /api/v1/bookings                       – create booking, idempotent by externalId
+ *   GET  /api/v1/bookings/{externalId}
  *
- * Fallback without PATH_INFO support: /api/v1.php?path=invoices/{externalId}
+ * The existing /api/v1.php URLs and ?path= fallback remain supported.
  */
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/db.php';

@@ -6,6 +6,7 @@ Options -Indexes
     RewriteRule ^vendor/ - [F,NC,L]
     RewriteRule ^uploads(?:/|$) - [F,NC,L]
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+    RewriteRule ^v1(?:/(.*))?$ v1.php/$1 [PT,L]
 </IfModule>
 
 # Block direct access to PHP helper files (not entry points)

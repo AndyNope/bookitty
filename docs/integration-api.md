@@ -6,10 +6,10 @@ Einrichtung: **Einstellungen → Integrationen** (nur Firmeninhaber). Voraussetz
 
 ## Grundlagen
 
-- Basis-URL: `https://<bookitty-domain>/api/v1.php`
+- Basis-URL: `https://<bookitty-domain>/api/v1`
 - Authentifizierung: `Authorization: Bearer bk_live_…` (API-Schlüssel). Schlüssel nur serverseitig verwenden, nie im Browser. Sie werden nur als Hash gespeichert und einmal angezeigt; Widerruf wirkt sofort.
 - Format: JSON (`Content-Type: application/json`), Beträge sind JSON-Zahlen (keine Texte), Daten `JJJJ-MM-TT`.
-- Pfad-Fallback ohne PATH_INFO: `/api/v1.php?path=invoices/ER-1`
+- Bisherige URLs mit `/api/v1.php` bleiben nutzbar, einschliesslich des Pfad-Fallbacks `/api/v1.php?path=invoices/ER-1`.
 - Limit: 120 Anfragen pro Minute und Schlüssel (`429`, Header `Retry-After`). Body höchstens 1 MB.
 - Fehler: `{"error": {"code": "...", "message": "...", "details": [{"field": "...", "message": "..."}]}}`
 
@@ -40,7 +40,7 @@ Prüft den Schlüssel und liefert Bereiche und Einstellungen.
 Legt eine Rechnung an und verbucht sie je nach Einstellung.
 
 ```bash
-curl -X POST https://<bookitty-domain>/api/v1.php/invoices \
+curl -X POST https://<bookitty-domain>/api/v1/invoices \
   -H "Authorization: Bearer $BOOKITTY_KEY" -H "Content-Type: application/json" \
   -d '{
     "externalId": "ER-2027-0001",

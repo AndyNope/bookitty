@@ -26,7 +26,7 @@ const DEFAULT_SETTINGS: ApiKeySettings = {
 };
 
 const inputClass = 'mt-1 w-full rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-900';
-const apiBase = () => `${window.location.origin}/api/v1.php`;
+const apiBase = () => `${window.location.origin}/api/v1`;
 
 function Secret({ title, value, hint, onClose }: { title: string; value: string; hint: string; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
